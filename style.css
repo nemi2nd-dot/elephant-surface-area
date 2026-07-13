@@ -82,9 +82,9 @@ body {
     width: 95%;
     margin: 0 auto;
     display: grid;
-    grid-template-columns: 0.42fr 0.58fr; /* 左側（結果・写真）をさらにスリムにし、右側（操作）をゆったり広げることで比率差を際立たせる */
+    grid-template-columns: 320px 1fr; /* 左側の結果・写真パネルを320pxの固定幅に抑え、右側の入力・操作部を余ったスペース全体に広げる */
     gap: 1.5rem;
-    align-items: stretch;
+    align-items: start;
     justify-content: center;
     padding-bottom: 1.5rem;
 }
