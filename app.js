@@ -116,6 +116,8 @@ document.addEventListener('DOMContentLoaded', () => {
     
     const elephantImg = document.getElementById('elephant-img');
     const statsContainer = document.getElementById('visualizer-stats-container');
+    const soundControlContainer = document.getElementById('sound-control-container');
+    const playSoundBtn = document.getElementById('playSoundBtn');
     
     const panelInputTitle = document.getElementById('panel-input-title');
     const panelInputDesc = document.getElementById('panel-input-desc');
@@ -159,7 +161,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // 動的なコントロールUIの作成
         renderInputs(config.params);
         
-        // 左パネルの統計と、もし必要なら試聴ボタンの描画
+        // 左パネルの統計と、試聴ボタンの表示切り替え
         renderStatsAndControls(config);
 
         // 計算結果の初期更新
@@ -191,8 +193,8 @@ document.addEventListener('DOMContentLoaded', () => {
             inputsContainer.appendChild(groupDiv);
 
             // イベントリスナーの適用（スライダーと数値入力の双方向バインディング）
-            const slider = groupDiv.querySelector(`input[type="range"]`);
-            const numInput = groupDiv.querySelector(`.num-input`);
+            const slider = groupDiv.querySelector('input[type="range"]');
+            const numInput = groupDiv.querySelector('.num-input');
 
             slider.addEventListener('input', () => {
                 const val = parseFloat(slider.value);
@@ -213,7 +215,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 左パネルの下部に表示する統計と音声コントロールの動的描画
+    // 左パネルの下部に表示する統計と音声コントロールの表示制御
     function renderStatsAndControls(config) {
         statsContainer.innerHTML = '';
         
@@ -236,30 +238,11 @@ document.addEventListener('DOMContentLoaded', () => {
             statsContainer.appendChild(statItem);
         });
 
-        // サウンド再生機能がある場合、試聴ボタンを結果の下（写真と統計の間）に挿入する
+        // サウンド再生機能がある場合のみ、静的コンテナの「試聴ボタン」を表示する
         if (config.hasSound) {
-            const soundWrapper = document.createElement('div');
-            soundWrapper.className = 'sound-btn-wrapper';
-            soundWrapper.innerHTML = `
-                <button class="play-sound-btn" id="playSoundBtn">
-                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M8 5v14l11-7z"/>
-                    </svg>
-                    <span>咀嚼音を試聴する</span>
-                </button>
-            `;
-            // 統計コンテナの上に追加
-            statsContainer.parentNode.insertBefore(soundWrapper, statsContainer);
-
-            // サウンド再生イベント登録
-            const playSoundBtn = document.getElementById('playSoundBtn');
-            playSoundBtn.addEventListener('click', playCrispySound);
+            soundControlContainer.style.display = 'flex';
         } else {
-            // 他のタブに移った時は試聴ボタンをクリーンアップ
-            const existingBtn = document.querySelector('.sound-btn-wrapper');
-            if (existingBtn) {
-                existingBtn.parentNode.removeChild(existingBtn);
-            }
+            soundControlContainer.style.display = 'none';
         }
     }
 
@@ -297,9 +280,9 @@ document.addEventListener('DOMContentLoaded', () => {
         window.requestAnimationFrame(step);
     }
 
-    // === 5. Web Audio API によるサクサク咀嚼音のリアルタイム合成 ===
+    // === 5. Web Audio API によるリアルな「サクサク（ポテトチップス咀嚼音）」の物理合成 ===
     function playCrispySound() {
-        // AudioContextのブラウザ互換初期化
+        // AudioContextの初期化
         if (!audioCtx) {
             audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         }
@@ -312,71 +295,98 @@ document.addEventListener('DOMContentLoaded', () => {
         const fpeak = inputValues.fpeak || 4.5;   // kHz
         const decay = inputValues.decay || 0.2;   // 秒
 
-        // 音量マッピング（dBからGainへ変換）
-        const baseGainVal = Math.pow(10, (energy - 100) / 20) * 1.5;
+        // 基準ゲイン値の算出（最小限歪まずに聞こえる値）
+        const baseGainVal = Math.pow(10, (energy - 100) / 20) * 0.8;
 
-        // ノイズバッファの生成（チップスが弾けるホワイトノイズ成分）
-        const bufferSize = audioCtx.sampleRate * decay;
-        const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-        const output = noiseBuffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) {
-            output[i] = Math.random() * 2 - 1;
-        }
+        // --- 物理モデルパート1: 微小クリック音の高密度連鎖（気泡・破裂インパルス） ---
+        // ポテトチップスを噛んだ瞬間の微細組織の連続破壊音を再現（非常にリアルなサクサク感の決め手）
+        const clickCount = 35 + Math.floor(Math.random() * 25); // クリック発生回数を大幅増加
+        const now = audioCtx.currentTime;
 
-        // ノイズソースの作成
-        const noiseSource = audioCtx.createBufferSource();
-        noiseSource.buffer = noiseBuffer;
-
-        // 残響・減衰制御（エンベロープ）の適用
-        const gainNode = audioCtx.createGain();
-        gainNode.gain.setValueAtTime(baseGainVal, audioCtx.currentTime);
-        // 指数関数的な減衰（サクサク感を強調）
-        gainNode.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + decay);
-
-        // バンドパスフィルター（f_peakに合わせて高域成分を鋭角に強調）
-        const filterNode = audioCtx.createBiquadFilter();
-        filterNode.type = 'bandpass';
-        filterNode.frequency.setValueAtTime(fpeak * 1000, audioCtx.currentTime);
-        // Q値を高めにして、カサカサした乾燥感（周波数共振）を持たせる
-        filterNode.Q.setValueAtTime(4.0, audioCtx.currentTime);
-
-        // ピーク補強用のセカンドハイパスフィルター（超高音部のパリパリ感を維持）
-        const highpassNode = audioCtx.createBiquadFilter();
-        highpassNode.type = 'highpass';
-        highpassNode.frequency.setValueAtTime(2500, audioCtx.currentTime);
-
-        // 接続
-        noiseSource.connect(highpassNode);
-        highpassNode.connect(filterNode);
-        filterNode.connect(gainNode);
-        gainNode.connect(audioCtx.destination);
-
-        // ポテトチップスを噛んだ瞬間の「繊維の微細破断音」をシミュレートする微細クリック音（インパルス）の追加
-        const clickCount = 6 + Math.floor(Math.random() * 6);
         for (let i = 0; i < clickCount; i++) {
-            // ランダムにずらした時間で破断を発生させる
-            const triggerTime = audioCtx.currentTime + (Math.random() * (decay * 0.4));
-            
+            // 音がフェードアウトするにつれてクリックの発生確率・遅延時間を散布させる
+            // 咀嚼開始（0.0〜0.06秒）に最も破裂インパルスが集中する
+            const relativeTime = Math.pow(Math.random(), 2.2) * (decay * 0.7);
+            const triggerTime = now + relativeTime;
+
             const clickOsc = audioCtx.createOscillator();
             const clickGain = audioCtx.createGain();
+            const clickFilter = audioCtx.createBiquadFilter();
+
+            // 超短インパルス用波形
+            clickOsc.type = 'triangle'; 
             
-            clickOsc.type = 'sine';
-            // 超高周波数（パリッという高い金属質・繊維質の破断音）
-            clickOsc.frequency.setValueAtTime(4000 + Math.random() * 3000, triggerTime);
-            
-            clickGain.gain.setValueAtTime(baseGainVal * 1.8, triggerTime);
-            clickGain.gain.exponentialRampToValueAtTime(0.0001, triggerTime + 0.005 + (Math.random() * 0.01));
-            
-            clickOsc.connect(clickGain);
+            // ピーク周波数（f_peak）の値を中心に、高域共振をばらつかせる（5kHz〜11kHzの範囲）
+            const targetFreq = (fpeak * 1000) * (0.85 + Math.random() * 0.7);
+            clickOsc.frequency.setValueAtTime(targetFreq, triggerTime);
+
+            // 音量エンベロープ（瞬間的に立ち上がり、数ミリ秒で消える極小の破断音）
+            clickGain.gain.setValueAtTime(0, triggerTime);
+            clickGain.gain.linearRampToValueAtTime(baseGainVal * (0.8 + Math.random() * 1.5), triggerTime + 0.001);
+            clickGain.gain.exponentialRampToValueAtTime(0.0001, triggerTime + 0.004 + (Math.random() * 0.008));
+
+            // ハイパスフィルター（低周波を除去してカサカサした乾燥度を最大化）
+            clickFilter.type = 'highpass';
+            clickFilter.frequency.setValueAtTime(3000 + Math.random() * 1500, triggerTime);
+            clickFilter.Q.setValueAtTime(3.0, triggerTime);
+
+            // 接続
+            clickOsc.connect(clickFilter);
+            clickFilter.connect(clickGain);
             clickGain.connect(audioCtx.destination);
-            
+
+            // トリガー
             clickOsc.start(triggerTime);
             clickOsc.stop(triggerTime + 0.03);
         }
 
-        // 再生開始
-        noiseSource.start(audioCtx.currentTime);
-        noiseSource.stop(audioCtx.currentTime + decay);
+        // --- 物理モデルパート2: ザラッとした擦れ音（ピンクノイズのAM変調） ---
+        // ポテトチップスが口の中で砕けて擦れ合う「ザリッ」とした質感の再現
+        const bufferSize = audioCtx.sampleRate * decay;
+        const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const bufferData = noiseBuffer.getChannelData(0);
+
+        // ピンクノイズ様の低域減衰フィルタリングを施したノイズ波形の生成
+        let b0, b1, b2, b3, b4, b5, b6;
+        b0 = b1 = b2 = b3 = b4 = b5 = b6 = 0.0;
+        for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            // 1/fノイズ（ピンクノイズ）の近似生成
+            b0 = 0.99886 * b0 + white * 0.0555179;
+            b1 = 0.99332 * b1 + white * 0.0750759;
+            b2 = 0.96900 * b2 + white * 0.1538520;
+            b3 = 0.86650 * b3 + white * 0.3104856;
+            b4 = 0.55000 * b4 + white * 0.5329522;
+            b5 = -0.7616 * b5 - white * 0.0168980;
+            const pink = b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362;
+            b6 = white * 0.115926;
+            
+            // さらに不規則な振幅変調（AM）をかけ「擦れる不均一さ」を付与
+            const modulation = 0.5 + 0.5 * Math.sin(i * 0.01) * Math.sin(i * 0.0033);
+            bufferData[i] = pink * 0.11 * modulation;
+        }
+
+        const noiseSource = audioCtx.createBufferSource();
+        noiseSource.buffer = noiseBuffer;
+
+        // ノイズのエンベロープ
+        const noiseGain = audioCtx.createGain();
+        noiseGain.gain.setValueAtTime(baseGainVal * 0.3, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + decay);
+
+        // ノイズ用のイコライジング（カサカサ感の強調）
+        const noiseFilter = audioCtx.createBiquadFilter();
+        noiseFilter.type = 'bandpass';
+        // f_peakの数値に応じてノイズの強調周波数もシフト
+        noiseFilter.frequency.setValueAtTime(fpeak * 1000, now);
+        noiseFilter.Q.setValueAtTime(1.5, now);
+
+        noiseSource.connect(noiseFilter);
+        noiseFilter.connect(noiseGain);
+        noiseGain.connect(audioCtx.destination);
+
+        noiseSource.start(now);
+        noiseSource.stop(now + decay);
     }
 
     // === 6. イベントハンドラーの登録 ===
@@ -387,6 +397,11 @@ document.addEventListener('DOMContentLoaded', () => {
             initTab(btn.dataset.tab);
         });
     });
+
+    // 試聴ボタンのクリックイベント（静的ボタンへのバインディング）
+    if (playSoundBtn) {
+        playSoundBtn.addEventListener('click', playCrispySound);
+    }
 
     // 初期起動
     initTab('elephant');

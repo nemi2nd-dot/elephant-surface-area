@@ -50,6 +50,16 @@
                 </div>
             </div>
             
+            <!-- 音声試聴用コントロール（ボタン消滅防止の静的コンテナ） -->
+            <div id="sound-control-container" class="sound-btn-wrapper" style="display: none;">
+                <button class="play-sound-btn" id="playSoundBtn">
+                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M8 5v14l11-7z"/>
+                    </svg>
+                    <span>咀嚼音を試聴する</span>
+                </button>
+            </div>
+            
             <!-- 動的な統計・ステータス表示 -->
             <div class="visualizer-stats" id="visualizer-stats-container">
                 <!-- JSでコンテンツを動的生成 -->
