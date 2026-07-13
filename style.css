@@ -1,30 +1,29 @@
 /* Modern Design CSS System - Refined & Premium Minimalist */
 
 :root {
-    /* Color Palette */
-    --color-bg-base: #f3f5f6;
-    --color-bg-surface: rgba(255, 255, 255, 0.85);
-    --color-text-primary: #121417;
-    --color-text-secondary: #5e6672;
+    /* Color Palette - Premium Modern Sand & Deep Forest */
+    --color-bg-base: #f9f8f6;       /* より温かみがありフラットなアイボリーホワイト */
+    --color-bg-surface: rgba(255, 255, 255, 0.92);
+    --color-text-primary: #1e2229;   /* 深いネイビーグレー */
+    --color-text-secondary: #788290; /* ソフトなニュートラルグレー */
     
-    /* Nature-inspired high-end forest & earth tones */
-    --color-primary: #223f2b;       /* ディープフォレストグリーン */
-    --color-primary-light: #446b4f; /* ミディアムフォレスト */
-    --color-primary-dark: #122418;  /* チャコールグリーン */
-    --color-accent: #c48c3d;        /* アンティークサンドゴールド */
-    --color-border: rgba(0, 0, 0, 0.06);
+    --color-primary: #1e3a27;       /* 深みのあるダークフォレスト */
+    --color-primary-light: #3d664c; /* 中間のフォレスト */
+    --color-primary-dark: #122418;
+    --color-accent: #b08143;        /* 上品なアンバーゴールド */
+    --color-border: rgba(30, 34, 41, 0.05); /* 極めて細い境界線 */
     
-    /* System font families - Noto JP fonts for ultra modern look */
+    /* System font families */
     --font-heading: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --font-body: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     
-    /* Shadows */
-    --shadow-soft: 0 12px 40px rgba(0, 0, 0, 0.03);
-    --shadow-medium: 0 24px 60px rgba(0, 0, 0, 0.06);
+    /* Shadows - 非常に微弱で洗練された影 */
+    --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.02);
+    --shadow-medium: 0 16px 40px rgba(30, 34, 41, 0.04);
 
     /* Transitions */
-    --transition-fast: 0.15s cubic-bezier(0.16, 1, 0.3, 1);
-    --transition-smooth: 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    --transition-fast: 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+    --transition-smooth: 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 * {
@@ -204,9 +203,9 @@ body {
 input[type="range"] {
     -webkit-appearance: none;
     width: 100%;
-    height: 6px;
-    background: rgba(0, 0, 0, 0.08);
-    border-radius: 3px;
+    height: 2px; /* 極細にしてシャープに */
+    background: rgba(30, 34, 41, 0.08);
+    border-radius: 1px;
     outline: none;
     transition: background var(--transition-fast);
 }
