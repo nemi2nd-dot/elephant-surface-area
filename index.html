@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>インドゾウの体表面精確計算 | Shrikumar Formula</title>
-    <meta name="description" content="K.P. Sreekumar & G. Nirmalan (1990) の研究式（シュリクマー公式）に基づいて、インドゾウの肩高と前足周囲から正確な体表面積をシミュレートするモダンな科学計算ツール。">
-    <!-- Google Fonts: Noto Sans JP & Noto Serif JP -->
+    <title>面白生物科学シミュレーター | Scientific Formula Simulator</title>
+    <meta name="description" content="イグノーベル賞を受賞した「ゾウの体表面積」や「ポテチのサクサク感」、さらに「ジンベエザメの体重」「牛の清水の公式」「犬の最新DNA年齢」などの興味深い科学的計算公式をリアルタイムでシミュレーション。">
+    <!-- Google Fonts: Noto Sans JP -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Noto+Serif+JP:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
     
     <!-- MathJax for rendering equations correctly -->
     <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" id="MathJax-script" async></script>
@@ -18,99 +18,72 @@
 <body>
     <header class="app-header">
         <div class="logo">
-            <span class="logo-text">インドゾウの体表面積計算ツール</span>
+            <span class="logo-text">面白生物科学シミュレーター</span>
         </div>
-        <p class="tagline">シュリクマー関数シミュレーター</p>
+        <p class="tagline">様々な動物や現象を数値化する数式モデル</p>
     </header>
+
+    <!-- タブメニューナビゲーション -->
+    <nav class="navigation-tabs">
+        <button class="tab-btn active" data-tab="elephant">インドゾウ</button>
+        <button class="tab-btn" data-tab="whale-shark">ジンベエザメ</button>
+        <button class="tab-btn" data-tab="cow">乳牛・肥育牛</button>
+        <button class="tab-btn" data-tab="dog">犬のDNA年齢</button>
+        <button class="tab-btn" data-tab="chips">サクサク感</button>
+    </nav>
 
     <main class="main-container">
         <!-- 1. 計算結果表示パネル（左側：結果、統計、写真） -->
         <section class="visualizer-panel">
             <div class="result-card">
-                <span class="result-label">推定される体表面積</span>
+                <span class="result-label" id="result-title">推定される体表面積</span>
                 <div class="result-value-container">
                     <span class="result-number" id="result-area">--.--</span>
-                    <span class="result-unit">m²</span>
+                    <span class="result-unit" id="result-unit">m²</span>
                 </div>
             </div>
 
-            <!-- 推定体表面積の下に配置されたゾウの写真 -->
+            <!-- 動的に差し替えられるおまけ写真 -->
             <div class="visualization-box">
-                <div class="visualizer-bg"></div>
                 <div class="elephant-container">
-                    <img id="elephant-img" src="elephant.png" alt="インドゾウのイメージ">
+                    <img id="elephant-img" src="elephant.png" alt="生物イメージアセット">
                 </div>
             </div>
             
-            <div class="visualizer-stats">
-                <div class="stat-item">
-                    <span class="stat-dot height-dot"></span>
-                    <span>肩高 (H): <strong id="stat-h">2.50m</strong></span>
-                </div>
-                <div class="stat-item">
-                    <span class="stat-dot forefoot-dot"></span>
-                    <span>前足周囲 (F): <strong id="stat-f">1.20m</strong></span>
-                </div>
+            <!-- 動的な統計・ステータス表示 -->
+            <div class="visualizer-stats" id="visualizer-stats-container">
+                <!-- JSでコンテンツを動的生成 -->
             </div>
         </section>
 
         <!-- 2. 入力パネル（右側：数値調節、解説） -->
         <section class="calculator-panel">
-            <h2 class="panel-title">体格パラメータの設定</h2>
-            <p class="panel-description">数値を指定してください。インドゾウの体表面積がリアルタイムで算出されます。</p>
+            <h2 class="panel-title" id="panel-input-title">体格パラメータの設定</h2>
+            <p class="panel-description" id="panel-input-desc">数値を指定してください。リアルタイムで計算が更新されます。</p>
 
+            <!-- 動的生成フォーム -->
             <form class="calc-form" id="calcForm" onsubmit="event.preventDefault();">
-                <!-- 肩高 -->
-                <div class="input-group height-group">
-                    <div class="input-label-wrapper">
-                        <label for="height" id="label-height">肩高 (H)</label>
-                        <div class="input-number-wrapper">
-                            <input type="number" id="height-num" min="1.50" max="3.50" step="0.05" value="2.50" class="num-input">
-                            <span class="unit-label">m</span>
-                        </div>
-                    </div>
-                    <input type="range" id="height" name="height" min="1.50" max="3.50" step="0.05" value="2.50" aria-labelledby="label-height">
-                    <div class="range-markers">
-                        <span>1.50m (小型)</span>
-                        <span>3.50m (大型)</span>
-                    </div>
-                </div>
-
-                <!-- 前足周囲 -->
-                <div class="input-group forefoot-group">
-                    <div class="input-label-wrapper">
-                        <label for="forefoot" id="label-forefoot">前足の周囲 (F)</label>
-                        <div class="input-number-wrapper">
-                            <input type="number" id="forefoot-num" min="0.80" max="2.00" step="0.05" value="1.20" class="num-input">
-                            <span class="unit-label">m</span>
-                        </div>
-                    </div>
-                    <input type="range" id="forefoot" name="forefoot" min="0.80" max="2.00" step="0.05" value="1.20" aria-labelledby="label-forefoot">
-                    <div class="range-markers">
-                        <span>0.80m</span>
-                        <span>2.00m</span>
-                    </div>
+                <div id="dynamic-inputs-container">
+                    <!-- JSでコントロールを動的生成 -->
                 </div>
             </form>
 
             <!-- 学術的解説セクション -->
             <div class="info-card">
-                <h3>シュリクマー関数とは？</h3>
-                <p>インドゾウの体表面積 \(S\) (\(\text{m}^2\)) は、肩高 \(H\) (\(\text{m}\)) と前足の周囲長 \(F\) (\(\text{m}\)) を用いて以下の数式から算出されます：</p>
-                <div class="formula-box">
+                <h3 id="info-title">シュリクマー関数とは？</h3>
+                <p id="info-description">読み込み中...</p>
+                <div class="formula-box" id="info-formula">
                     \[S = -8.245 + 6.807(H) + 7.073(F)\]
                 </div>
-                <p class="formula-note">
-                    ※ 本計算式は、2002年にイグノーベル数学賞を受賞した 
-                    <a href="https://pubmed.ncbi.nlm.nih.gov/2316192/" target="_blank" rel="noopener noreferrer" class="paper-link">K.P. Sreekumar & G. Nirmalan (1990)</a> 
-                    の研究成果に基づいています。
+                <p class="formula-note" id="info-note">
+                    ※ 読み込み中...
                 </p>
             </div>
         </section>
     </main>
 
     <footer class="app-footer">
-        <p>© 2026 インドゾウ体表面積計算ツール. 学術的測定シミュレーター.</p>
+        <p>© 2026 面白生物科学シミュレーター. 学術的測定モデル集.</p>
     </footer>
 
     <script src="app.js"></script>
