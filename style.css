@@ -452,6 +452,47 @@ input[type="range"]::-webkit-slider-thumb:hover {
 .height-dot { background: var(--color-primary-light); }
 .forefoot-dot { background: var(--color-accent); }
 
+/* Play Sound Button for Snack Crispiness Tab */
+.sound-btn-wrapper {
+    display: flex;
+    justify-content: center;
+    margin: 0.5rem auto 0;
+    width: 100%;
+}
+
+.play-sound-btn {
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--color-primary);
+    background: rgba(30, 58, 39, 0.05);
+    border: 1px solid rgba(30, 58, 39, 0.1);
+    padding: 0.5rem 1.25rem;
+    border-radius: 30px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: all var(--transition-fast);
+}
+
+.play-sound-btn:hover {
+    background: var(--color-primary);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(30, 58, 39, 0.15);
+    transform: translateY(-1px);
+}
+
+.play-sound-btn:active {
+    transform: translateY(0);
+}
+
+.play-sound-btn svg {
+    fill: currentColor;
+    width: 16px;
+    height: 16px;
+}
+
 /* Footer */
 .app-footer {
     text-align: center;

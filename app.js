@@ -1,4 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
+    // Web Audio APIのコンテキスト遅延生成用変数
+    let audioCtx = null;
+
     // === 1. データ定義（5つのタブの情報と数式） ===
     const tabConfigs = {
         elephant: {
@@ -95,9 +98,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 const E = vals.energy;
                 const F = vals.fpeak;
                 const T = vals.decay;
-                // S = 1.2 * log(E) + 0.8 * F - 0.5 * T (ダミー重み付け係数)
                 return 1.2 * Math.log10(E) + 0.8 * F - 0.5 * T;
-            }
+            },
+            hasSound: true // 音声合成機能フラグ
         }
     };
 
@@ -155,7 +158,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // 動的なコントロールUIの作成
         renderInputs(config.params);
-        renderStats(config.params);
+        
+        // 左パネルの統計と、もし必要なら試聴ボタンの描画
+        renderStatsAndControls(config);
 
         // 計算結果の初期更新
         updateCalculation();
@@ -208,19 +213,21 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 左パネルの下部に表示する統計の動的描画
-    function renderStats(params) {
+    // 左パネルの下部に表示する統計と音声コントロールの動的描画
+    function renderStatsAndControls(config) {
         statsContainer.innerHTML = '';
-        params.forEach(p => {
+        
+        // 統計パラメータの描画
+        config.params.forEach(p => {
             const statItem = document.createElement('div');
             statItem.className = 'stat-item';
             
             // 色クラスからドットの色を決定
             let dotColorClass = 'height-dot';
             if (p.colorClass.includes('gold')) dotColorClass = 'forefoot-dot';
-            else if (p.colorClass.includes('blue')) dotColorClass = 'height-dot'; // 青
-            else if (p.colorClass.includes('red')) dotColorClass = 'forefoot-dot'; // 赤
-            else if (p.colorClass.includes('orange')) dotColorClass = 'forefoot-dot'; // 橙
+            else if (p.colorClass.includes('blue')) dotColorClass = 'height-dot';
+            else if (p.colorClass.includes('red')) dotColorClass = 'forefoot-dot';
+            else if (p.colorClass.includes('orange')) dotColorClass = 'forefoot-dot';
 
             statItem.innerHTML = `
                 <span class="stat-dot ${dotColorClass}"></span>
@@ -228,6 +235,32 @@ document.addEventListener('DOMContentLoaded', () => {
             `;
             statsContainer.appendChild(statItem);
         });
+
+        // サウンド再生機能がある場合、試聴ボタンを結果の下（写真と統計の間）に挿入する
+        if (config.hasSound) {
+            const soundWrapper = document.createElement('div');
+            soundWrapper.className = 'sound-btn-wrapper';
+            soundWrapper.innerHTML = `
+                <button class="play-sound-btn" id="playSoundBtn">
+                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M8 5v14l11-7z"/>
+                    </svg>
+                    <span>咀嚼音を試聴する</span>
+                </button>
+            `;
+            // 統計コンテナの上に追加
+            statsContainer.parentNode.insertBefore(soundWrapper, statsContainer);
+
+            // サウンド再生イベント登録
+            const playSoundBtn = document.getElementById('playSoundBtn');
+            playSoundBtn.addEventListener('click', playCrispySound);
+        } else {
+            // 他のタブに移った時は試聴ボタンをクリーンアップ
+            const existingBtn = document.querySelector('.sound-btn-wrapper');
+            if (existingBtn) {
+                existingBtn.parentNode.removeChild(existingBtn);
+            }
+        }
     }
 
     // 単一統計データの同期
@@ -264,7 +297,89 @@ document.addEventListener('DOMContentLoaded', () => {
         window.requestAnimationFrame(step);
     }
 
-    // === 4. イベントハンドラーの登録 ===
+    // === 5. Web Audio API によるサクサク咀嚼音のリアルタイム合成 ===
+    function playCrispySound() {
+        // AudioContextのブラウザ互換初期化
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+
+        const energy = inputValues.energy || 70; // dB
+        const fpeak = inputValues.fpeak || 4.5;   // kHz
+        const decay = inputValues.decay || 0.2;   // 秒
+
+        // 音量マッピング（dBからGainへ変換）
+        const baseGainVal = Math.pow(10, (energy - 100) / 20) * 1.5;
+
+        // ノイズバッファの生成（チップスが弾けるホワイトノイズ成分）
+        const bufferSize = audioCtx.sampleRate * decay;
+        const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+            output[i] = Math.random() * 2 - 1;
+        }
+
+        // ノイズソースの作成
+        const noiseSource = audioCtx.createBufferSource();
+        noiseSource.buffer = noiseBuffer;
+
+        // 残響・減衰制御（エンベロープ）の適用
+        const gainNode = audioCtx.createGain();
+        gainNode.gain.setValueAtTime(baseGainVal, audioCtx.currentTime);
+        // 指数関数的な減衰（サクサク感を強調）
+        gainNode.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + decay);
+
+        // バンドパスフィルター（f_peakに合わせて高域成分を鋭角に強調）
+        const filterNode = audioCtx.createBiquadFilter();
+        filterNode.type = 'bandpass';
+        filterNode.frequency.setValueAtTime(fpeak * 1000, audioCtx.currentTime);
+        // Q値を高めにして、カサカサした乾燥感（周波数共振）を持たせる
+        filterNode.Q.setValueAtTime(4.0, audioCtx.currentTime);
+
+        // ピーク補強用のセカンドハイパスフィルター（超高音部のパリパリ感を維持）
+        const highpassNode = audioCtx.createBiquadFilter();
+        highpassNode.type = 'highpass';
+        highpassNode.frequency.setValueAtTime(2500, audioCtx.currentTime);
+
+        // 接続
+        noiseSource.connect(highpassNode);
+        highpassNode.connect(filterNode);
+        filterNode.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+
+        // ポテトチップスを噛んだ瞬間の「繊維の微細破断音」をシミュレートする微細クリック音（インパルス）の追加
+        const clickCount = 6 + Math.floor(Math.random() * 6);
+        for (let i = 0; i < clickCount; i++) {
+            // ランダムにずらした時間で破断を発生させる
+            const triggerTime = audioCtx.currentTime + (Math.random() * (decay * 0.4));
+            
+            const clickOsc = audioCtx.createOscillator();
+            const clickGain = audioCtx.createGain();
+            
+            clickOsc.type = 'sine';
+            // 超高周波数（パリッという高い金属質・繊維質の破断音）
+            clickOsc.frequency.setValueAtTime(4000 + Math.random() * 3000, triggerTime);
+            
+            clickGain.gain.setValueAtTime(baseGainVal * 1.8, triggerTime);
+            clickGain.gain.exponentialRampToValueAtTime(0.0001, triggerTime + 0.005 + (Math.random() * 0.01));
+            
+            clickOsc.connect(clickGain);
+            clickGain.connect(audioCtx.destination);
+            
+            clickOsc.start(triggerTime);
+            clickOsc.stop(triggerTime + 0.03);
+        }
+
+        // 再生開始
+        noiseSource.start(audioCtx.currentTime);
+        noiseSource.stop(audioCtx.currentTime + decay);
+    }
+
+    // === 6. イベントハンドラーの登録 ===
     tabButtons.forEach(btn => {
         btn.addEventListener('click', () => {
             tabButtons.forEach(b => b.classList.remove('active'));
